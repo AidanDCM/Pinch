@@ -106,74 +106,35 @@ export function priceForAtLeastPackages(
 ): QuantityPrice {
   assertMoney(basePriceCents, "basePriceCents");
   assertPositiveInteger(desiredPackages, "desiredPackages");
-  assertMoney(basePriceCents * desiredPackages,"regular checkout");
-
-  if (promotion.type === "NONE") {
-    return {
-      checkoutPriceCents: basePriceCents * desiredPackages,
-      packagesReceived: desiredPackages,
-    };
-  }
-
-  if (promotion.type === "PERCENT_OFF") {
-    const bundle = promotionBundle(basePriceCents, promotion);
-    return {
-      checkoutPriceCents:
-        bundle.checkoutPriceCents * desiredPackages,
-      packagesReceived: desiredPackages,
-    };
-  }
-
-  if (promotion.type === "AMOUNT_OFF") {
-    const bundle = promotionBundle(basePriceCents, promotion);
-    return {
-      checkoutPriceCents:
-        bundle.checkoutPriceCents * desiredPackages,
-      packagesReceived: desiredPackages,
-    };
-  }
-
-  const bundle = promotionBundle(basePriceCents, promotion);
-
-  const promotionRequiresFullGroup =
-    promotion.type === "BUY_X_GET_Y"
-      ? promotion.requiresFullGroup
-      : promotion.requiresFullQuantity;
-
-  if (!promotionRequiresFullGroup) {
-    const perPackage = bundle.effectivePricePerPackageCents;
-    return {
-      checkoutPriceCents: Math.min(basePriceCents * desiredPackages, Math.round(perPackage * desiredPackages)),
-      packagesReceived: desiredPackages,
-    };
-  }
-
-  let best: QuantityPrice = {
-    checkoutPriceCents: basePriceCents * desiredPackages,
-    packagesReceived: desiredPackages,
+  const regular = BigInt(basePriceCents) * BigInt(desiredPackages);
+  const finish = (total: bigint, packagesReceived: number): QuantityPrice => {
+    if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('checkout exceeds safe integer cents');
+    return {checkoutPriceCents: Number(total), packagesReceived};
   };
-
-  const maxGroups = Math.ceil(
-    desiredPackages / bundle.packagesReceived,
-  );
-
-  for (let groups = 1; groups <= maxGroups; groups += 1) {
+  const bundle = promotionBundle(basePriceCents, promotion);
+  if (promotion.type === "NONE" || promotion.type === "PERCENT_OFF" || promotion.type === "AMOUNT_OFF") {
+    return finish(BigInt(bundle.checkoutPriceCents) * BigInt(desiredPackages), desiredPackages);
+  }
+  const fullGroup = promotion.type === "BUY_X_GET_Y" ? promotion.requiresFullGroup : promotion.requiresFullQuantity;
+  if (!fullGroup) {
+    // Proportional promotions round half up once at checkout, using integer arithmetic.
+    const numerator = BigInt(bundle.checkoutPriceCents) * BigInt(desiredPackages);
+    const denominator = BigInt(bundle.packagesReceived);
+    const rounded = (2n * numerator + denominator) / (2n * denominator);
+    return finish(rounded < regular ? rounded : regular, desiredPackages);
+  }
+  let best = regular;
+  let received = desiredPackages;
+  const maxGroups = Math.ceil(desiredPackages / bundle.packagesReceived);
+  for (let groups = 1; groups <= maxGroups; groups++) {
     const promoPackages = groups * bundle.packagesReceived;
     const remainder = Math.max(0, desiredPackages - promoPackages);
-    const checkoutPriceCents =
-      groups * bundle.checkoutPriceCents +
-      remainder * basePriceCents;
-    if (!Number.isSafeInteger(checkoutPriceCents)) continue;
+    const total = BigInt(groups) * BigInt(bundle.checkoutPriceCents) + BigInt(remainder) * BigInt(basePriceCents);
     const packagesReceived = promoPackages + remainder;
-
-    if (
-      checkoutPriceCents < best.checkoutPriceCents ||
-      (checkoutPriceCents === best.checkoutPriceCents &&
-        packagesReceived > best.packagesReceived)
-    ) {
-      best = { checkoutPriceCents, packagesReceived };
+    if (total < best || (total === best && packagesReceived > received)) {
+      best = total;
+      received = packagesReceived;
     }
   }
-
-  return best;
+  return finish(best, received);
 }
