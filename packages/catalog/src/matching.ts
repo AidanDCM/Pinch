@@ -30,7 +30,11 @@ export function classifyProductRelationship(
   right: ComparableCatalogItem,
   policy: SubstitutionPolicy = {},
 ): ProductRelationship {
+  if (toCanonical(left.package).kind !== toCanonical(right.package).kind) {
+    return { level: 'NOT_COMPARABLE', reason: 'Incompatible measurement dimensions.' };
+  }
   if (left.gtin && right.gtin && left.gtin === right.gtin) {
+    if (!samePackage(left,right)) return { level:'NOT_COMPARABLE',reason:'Conflicting package sizes for matching GTIN.' };
     return {
       level: "EXACT",
       reason: "Matching GTIN identifies the same sellable product.",

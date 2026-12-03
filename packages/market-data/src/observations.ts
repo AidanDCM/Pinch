@@ -1,4 +1,4 @@
-import { convertAmount } from "@pinch/pricing-engine";
+import { convertAmount, toCanonical, promotionBundle } from "@pinch/pricing-engine";
 import type {
   ObservationFreshness,
   PriceObservation,
@@ -43,7 +43,7 @@ export function validateObservation(
 
   if (
     observation.price.kind === "PACKAGE" &&
-    (!Number.isInteger(observation.price.packagePriceCents) ||
+    (!Number.isSafeInteger(observation.price.packagePriceCents) ||
       observation.price.packagePriceCents < 0)
   ) {
     throw new RangeError(
@@ -53,7 +53,7 @@ export function validateObservation(
 
   if (
     observation.price.kind === "WEIGHTED" &&
-    (!Number.isInteger(observation.price.pricePerUnitCents) ||
+    (!Number.isSafeInteger(observation.price.pricePerUnitCents) ||
       observation.price.pricePerUnitCents < 0)
   ) {
     throw new RangeError(
@@ -61,6 +61,13 @@ export function validateObservation(
     );
   }
 
+  if (observation.price.kind === 'PACKAGE') {
+    toCanonical(observation.price.package);
+    promotionBundle(observation.price.packagePriceCents, observation.promotion);
+  } else if (observation.price.kind === 'WEIGHTED') {
+    convertAmount(1, observation.price.unit, 'g');
+    if (observation.promotion && observation.promotion.type !== 'NONE') throw new TypeError('Weighted promotions require explicit pricing rules');
+  } else throw new TypeError('Unknown price basis');
   if (observation.validFrom) {
     const validFrom = parseTimestamp(
       observation.validFrom,
@@ -106,6 +113,8 @@ export function observationFreshness(
     observation.observedAt,
     "observedAt",
   );
+
+  if (observedMs > nowMs) return 'NOT_YET_VALID';
 
   if (
     observation.validFrom &&
