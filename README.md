@@ -46,3 +46,7 @@ Future packages will cover the catalog, retailer ingestion, optimizer, nutrition
 10. M10 Personal Production Use
 
 The product is not considered ready for broader productization until it is useful enough to replace the manual grocery-deal workflow in normal weekly shopping.
+
+## Manual-data cart optimizer
+
+`@pinch/optimizer` combines eligible fixed-package observations into a complete cart, subject to a maximum number of stores and an optional budget. Store visit costs are supplied by the caller. Weighted estimates stay separate. Exactness is limited to one offer per distinct product and at most 12 stores; unsupported or missing items are reported rather than silently omitted.

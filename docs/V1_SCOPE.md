@@ -4,3 +4,6 @@ The initial standalone product uses user-supplied price observations, not invent
 
 ## Round 1
 Physical-quantity comparison over market observations, freshness and confidence gating, conservative conditional-offer exclusion, historical receipt exclusion, weighted estimates separated from exact checkout, supersession/conflict handling, unit validation and incompatible catalog dimension rejection. Offers without channel metadata remain legacy/manual observations; their channel is not independently verified. Same-store same-size records are treated as alternate observations of one canonical offer until variant identifiers are modeled. Best unit value is limited to the minimum satisfying purchase of each offer, not a stock-up recommendation.
+
+## Round 2
+Exact bounded store-set enumeration for up to 12 stores and 100 distinct product lines. One satisfying fixed-package offer per line, explicit visit-cost estimates, single-store comparison, budget shortfall, and missing-item/constraint infeasibility states. No partial cart is presented as complete; no mixed-package combinations within one line, cross-product promotions, tax estimates or routing claims. Unspecified store costs default to zero and are disclosed. Six tests include 120 randomized cases against an exhaustive assignment oracle.
