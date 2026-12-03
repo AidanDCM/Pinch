@@ -9,3 +9,8 @@ Release scope: local-only Node 22/24 app, checked manual/JSON prices, unconditio
 - Browser restore is bounded by the 1 MiB API body limit. Larger trusted backups can be used as a separate local ledger file with the server stopped.
 - Release candidate is not a verified live-price service: manually verify price/eligibility, availability, taxes and trip costs before relying on a plan. Receipt baseline comparisons are counterfactual.
 - No historical nutrition optimization or automatic receipt scanning is included. Real retailer data access and weekly user acceptance remain external gates.
+
+## Offline cart arithmetic hardening — 2026-12-03
+The optimizer skips complete candidate store sets with unrepresentable cent totals instead of aborting before considering a cheaper candidate. The response counts those skipped sets in `unrepresentableStoreSets`. If every complete candidate overflows, it raises an explicit range error; a missing single-store baseline may include overflow. Individual invalid monetary operands remain errors. The supported optimization scope is unchanged.
+
+Local Node 22.16.0 execution of the new standalone monetary helper tests: 5 passed, including 1,000 deterministic BigInt oracle comparisons. Tested Git blob hashes: ef20e79da9b39b56f691fcabb643899d201286f3 (helper), 4ac30215eb1b8ab2acaac8510c47eb2836616a87 (tests). Two cart integration regressions were added but not run in the reconstructed subset. Full workspace tests, typecheck, Chromium, user acceptance and actual price-data integration remain unverified. Hosted CI not requested due to exhausted owner quota; existing release gates unchanged.

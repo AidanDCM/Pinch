@@ -52,3 +52,15 @@ test("exact subset optimization matches exhaustive assignment oracle",()=>{
   assert.equal(r.plan?.totalCents,expected);
  }
 });
+
+test("overflowing store set does not hide a valid cheaper cart",()=>{
+ const r=optimizeCart(prices,{...req,maxStores:1,visitCostCents:{A:Number.MAX_SAFE_INTEGER,B:0}});
+ assert.equal(r.status,"FEASIBLE");
+ assert.equal(r.plan?.totalCents,500);
+ assert.deepEqual(r.plan?.storeIds,["B"]);
+ assert.equal(r.singleStorePlan?.totalCents,500);
+ assert.equal(r.unrepresentableStoreSets,1);
+});
+test("all complete candidates overflowing is not store infeasibility",()=>{
+ assert.throws(()=>optimizeCart(prices,{...req,maxStores:1,visitCostCents:{A:Number.MAX_SAFE_INTEGER,B:Number.MAX_SAFE_INTEGER}}),/All complete cart candidates exceed/);
+});

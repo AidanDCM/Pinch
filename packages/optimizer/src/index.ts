@@ -1,6 +1,7 @@
 import {compareObservedItem} from "@pinch/market-data";
 import type {ComparisonRequest,PurchaseOption,PriceObservation} from "@pinch/market-data";
 import type {PackageMeasure} from "@pinch/pricing-engine";
+import {cartTotals} from "./money.ts";
 
 export interface ShoppingLine {
   productId:string;
@@ -51,6 +52,7 @@ export function optimizeCart(observations:readonly PriceObservation[],request:Ca
   const visitCost=(id:string)=>Object.hasOwn(request.visitCostCents??{},id)?request.visitCostCents![id]!:0;
   let best:CartPlan|null=null,oneStore:CartPlan|null=null;
   let examined=0;
+  let unrepresentableStoreSets=0;
   if(!missing.length){
     // Enumerate permitted store sets. Within a set each unique product can
     // independently choose its cheapest satisfying fixed-package offer.
@@ -67,18 +69,19 @@ export function optimizeCart(observations:readonly PriceObservation[],request:Ca
       }
       if(chosen.length!==comparisons.length)continue;
       const used=[...new Set(chosen.map(x=>x.observation.storeId))].sort();
-      const merchandiseCents=money(chosen.reduce((n,x)=>n+x.checkoutCents,0),'merchandise total');
-      const visitCostCents=money(used.reduce((n,x)=>n+visitCost(x),0),'visit total');
-      const plan={lines:chosen,storeIds:used,merchandiseCents,visitCostCents,totalCents:money(merchandiseCents+visitCostCents,'cart total')};
+      const totals=cartTotals(chosen.map(x=>x.checkoutCents),used.map(visitCost));
+      if(totals===null){unrepresentableStoreSets++;continue;}
+      const plan={lines:chosen,storeIds:used,...totals};
       if(better(plan,best))best=plan;
       if(used.length===1&&better(plan,oneStore))oneStore=plan;
     }
   }
+  if(best===null&&unrepresentableStoreSets>0)throw new RangeError('All complete cart candidates exceed the safe integer cents limit');
   const plan:CartPlan|null=best;
   const singleStorePlan:CartPlan|null=oneStore;
   const status=missing.length?'MISSING_ITEMS':!plan?'STORE_LIMIT_INFEASIBLE':request.budgetCents!==undefined&&plan.totalCents>request.budgetCents?'OVER_BUDGET':'FEASIBLE';
   return {
-    status,plan,singleStorePlan,missing,comparisons,examinedStoreSets:examined,
+    status,plan,singleStorePlan,missing,comparisons,examinedStoreSets:examined,unrepresentableStoreSets,
     budgetCents:request.budgetCents??null,
     budgetRemainingCents:plan&&request.budgetCents!==undefined?request.budgetCents-plan.totalCents:null,
     savingsVsSingleStoreCents:plan&&singleStorePlan?singleStorePlan.totalCents-plan.totalCents:null,
