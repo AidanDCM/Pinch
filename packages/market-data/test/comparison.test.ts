@@ -41,3 +41,20 @@ test('invalid comparison timestamp fails even with no observations',()=>{
     assert.throws(()=>compareObservedItem([],{...request,now}),/timezone-aware/);
   }
 });
+
+test('large discrete requests purchase enough whole items',()=>{
+  const o=offer('count',1,100,{price:{kind:'PACKAGE',packagePriceCents:100,package:{kind:'count',amount:1e12,unit:'count'}}});
+  const r=compareObservedItem([o],{...request,desired:{kind:'count',amount:1e12+1,unit:'count'}});
+  assert.equal(r.lowestCashOutlay?.packages,2);
+  assert.equal(r.lowestCashOutlay?.canonicalAmount,2e12);
+  assert.equal(r.lowestCashOutlay?.checkoutCents,200);
+});
+test('fractional discrete demand fails before inspecting offers',()=>{
+  assert.throws(()=>compareObservedItem([],{...request,desired:{kind:'count',amount:1.5,unit:'count'}}),/safe integer count/);
+});
+test('unrepresentable package unit prices are excluded',()=>{
+  const o=offer('tiny',1,100,{price:{kind:'PACKAGE',packagePriceCents:100,package:{kind:'mass',amount:Number.MIN_VALUE,unit:'g'}}});
+  const r=compareObservedItem([o],{...request,desired:{kind:'mass',amount:Number.MIN_VALUE,unit:'g'}});
+  assert.equal(r.lowestCashOutlay,null);
+  assert.equal(r.excluded.length,1);
+});

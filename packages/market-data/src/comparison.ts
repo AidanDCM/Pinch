@@ -3,6 +3,7 @@ import type {PackageMeasure} from "@pinch/pricing-engine";
 import type {PriceObservation} from "./types.ts";
 import {observationFreshness, weightedPriceCentsPerGram} from "./observations.ts";
 import {parseTimestamp} from "./timestamp.ts";
+import {requiredPackages,receivedQuantity,validateQuantity} from "./package-quantity.ts";
 
 export interface ComparisonRequest {
   productId: string;
@@ -31,6 +32,7 @@ export interface ExcludedObservation {
 }
 export function compareObservedItem(observations: readonly PriceObservation[], request: ComparisonRequest) {
   const need=toCanonical(request.desired);
+  validateQuantity(need.kind,need.amount);
   parseTimestamp(request.now, 'now');
   if (!Number.isFinite(request.maxAgeMs) || request.maxAgeMs<0) throw new RangeError('Invalid freshness policy');
   const minConfidence=request.minConfidence ?? 0.8;
@@ -72,16 +74,18 @@ export function compareObservedItem(observations: readonly PriceObservation[], r
       continue;
     }
     const size=toCanonical(o.price.package).amount;
-    const count=Math.max(1,Math.ceil(need.amount/size-1e-10));
-    if(!Number.isSafeInteger(count)||count>10000){reject(o,'Requested package count exceeds comparison limit');continue;}
+    let count;
+    try { count=requiredPackages(need.kind,need.amount,size); } catch { reject(o,'Invalid or out-of-range package quantity');continue; }
     const base=o.price.packagePriceCents;
     let priced;
     try { priced=priceForAtLeastPackages(base,count,o.promotion); } catch { reject(o,'Unsupported or out-of-range calculated purchase');continue; }
     const regular=base*count;
     const choice=priced.checkoutPriceCents<=regular?priced:{checkoutPriceCents:regular,packagesReceived:count};
-    const amount=size*choice.packagesReceived;
-    if(!Number.isSafeInteger(choice.checkoutPriceCents)||!Number.isFinite(amount)||amount+size*1e-9<need.amount){reject(o,'Invalid calculated purchase');continue;}
-    options.push({observation:o,checkoutCents:choice.checkoutPriceCents,packages:choice.packagesReceived,canonicalAmount:amount,centsPerCanonicalUnit:choice.checkoutPriceCents/amount,extraCanonicalAmount:Math.max(0,amount-need.amount)});
+    let amount;
+    try { amount=receivedQuantity(need.kind,need.amount,size,choice.packagesReceived); } catch { reject(o,'Invalid calculated purchase quantity');continue; }
+    const rate=choice.checkoutPriceCents/amount;
+    if(!Number.isSafeInteger(choice.checkoutPriceCents)||!Number.isFinite(rate)){reject(o,'Invalid calculated purchase price');continue;}
+    options.push({observation:o,checkoutCents:choice.checkoutPriceCents,packages:choice.packagesReceived,canonicalAmount:amount,centsPerCanonicalUnit:rate,extraCanonicalAmount:Math.max(0,amount-need.amount)});
   }
   options.sort((a,b)=>a.checkoutCents-b.checkoutCents||a.extraCanonicalAmount-b.extraCanonicalAmount||a.observation.id.localeCompare(b.observation.id));
   weighted.sort((a,b)=>a.centsPerCanonicalUnit-b.centsPerCanonicalUnit||a.observation.id.localeCompare(b.observation.id));
