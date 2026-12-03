@@ -5,6 +5,7 @@ import type {
 } from "./types.ts";
 
 function parseTimestamp(value: string, label: string): number {
+  if(typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/i.test(value)) throw new TypeError(label+' requires timezone');
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed)) {
     throw new TypeError(`${label} must be a valid ISO-compatible timestamp`);
@@ -28,6 +29,9 @@ export function validateObservation(
     throw new TypeError("productId is required");
   }
 
+  if(!observation.source || !['RETAILER_API','RETAILER_WEB','WEEKLY_AD','RECEIPT','SHELF_REPORT','MANUAL'].includes(observation.source.kind)) throw new TypeError('Invalid observation source');
+  if(observation.channel !== undefined && !['IN_STORE','DELIVERY','PICKUP','UNKNOWN'].includes(observation.channel)) throw new TypeError('Invalid pricing channel');
+  if(observation.conditions !== undefined && (!observation.conditions || typeof observation.conditions!=='object'||Array.isArray(observation.conditions))) throw new TypeError('Invalid promotion conditions');
   const observedAt = parseTimestamp(
     observation.observedAt,
     "observedAt",
@@ -64,6 +68,7 @@ export function validateObservation(
   if (observation.price.kind === 'PACKAGE') {
     toCanonical(observation.price.package);
     promotionBundle(observation.price.packagePriceCents, observation.promotion);
+    if(observation.price.package.kind==='count'&&!Number.isSafeInteger(toCanonical(observation.price.package).amount)) throw new RangeError('Discrete package count must be an integer');
   } else if (observation.price.kind === 'WEIGHTED') {
     convertAmount(1, observation.price.unit, 'g');
     if (observation.promotion && observation.promotion.type !== 'NONE') throw new TypeError('Weighted promotions require explicit pricing rules');

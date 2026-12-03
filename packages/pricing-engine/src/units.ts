@@ -83,7 +83,9 @@ export function convertAmount(
     );
   }
 
-  return (amount * factorFor(fromUnit)) / factorFor(toUnit);
+  const converted=(amount * factorFor(fromUnit)) / factorFor(toUnit);
+  assertPositiveFinite(converted,'converted amount');
+  return converted;
 }
 
 export function toCanonical(measure: PackageMeasure): CanonicalMeasure {

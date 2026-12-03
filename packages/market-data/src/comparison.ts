@@ -73,7 +73,8 @@ export function compareObservedItem(observations: readonly PriceObservation[], r
     const count=Math.max(1,Math.ceil(need.amount/size-1e-10));
     if(!Number.isSafeInteger(count)||count>10000){reject(o,'Requested package count exceeds comparison limit');continue;}
     const base=o.price.packagePriceCents;
-    const priced=priceForAtLeastPackages(base,count,o.promotion);
+    let priced;
+    try { priced=priceForAtLeastPackages(base,count,o.promotion); } catch { reject(o,'Unsupported or out-of-range calculated purchase');continue; }
     const regular=base*count;
     const choice=priced.checkoutPriceCents<=regular?priced:{checkoutPriceCents:regular,packagesReceived:count};
     const amount=size*choice.packagesReceived;

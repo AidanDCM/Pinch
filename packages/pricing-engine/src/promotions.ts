@@ -6,14 +6,14 @@ import type {
 } from "./types.ts";
 
 function assertMoney(value: number, label: string): void {
-  if (!Number.isInteger(value) || value < 0) {
+  if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`${label} must be a non-negative integer number of cents`);
   }
 }
 
 function assertPositiveInteger(value: number, label: string): void {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new RangeError(`${label} must be a positive integer`);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 10000) {
+    throw new RangeError(`${label} must be an integer from 1 to 10000`);
   }
 }
 
@@ -35,10 +35,12 @@ export function promotionBundle(
       assertPositiveInteger(promotion.buyQuantity, "buyQuantity");
       assertPositiveInteger(promotion.freeQuantity, "freeQuantity");
 
+      if (typeof promotion.requiresFullGroup !== 'boolean') throw new TypeError('BOGO group requirement must be explicit');
       const packagesReceived =
         promotion.buyQuantity + promotion.freeQuantity;
       const checkoutPriceCents =
         basePriceCents * promotion.buyQuantity;
+      assertMoney(checkoutPriceCents,'bundle price');
 
       return {
         checkoutPriceCents,
@@ -50,6 +52,7 @@ export function promotionBundle(
 
     case "MULTIBUY":
       assertPositiveInteger(promotion.quantity, "quantity");
+      if (typeof promotion.requiresFullQuantity !== "boolean") throw new TypeError("Multi-buy group requirement must be explicit");
       assertMoney(promotion.totalPriceCents, "totalPriceCents");
 
       return {
@@ -92,6 +95,7 @@ export function promotionBundle(
         effectivePricePerPackageCents: checkoutPriceCents,
       };
     }
+    default: throw new TypeError('Unsupported promotion type');
   }
 }
 
@@ -102,6 +106,7 @@ export function priceForAtLeastPackages(
 ): QuantityPrice {
   assertMoney(basePriceCents, "basePriceCents");
   assertPositiveInteger(desiredPackages, "desiredPackages");
+  assertMoney(basePriceCents * desiredPackages,"regular checkout");
 
   if (promotion.type === "NONE") {
     return {
@@ -138,7 +143,7 @@ export function priceForAtLeastPackages(
   if (!promotionRequiresFullGroup) {
     const perPackage = bundle.effectivePricePerPackageCents;
     return {
-      checkoutPriceCents: Math.round(perPackage * desiredPackages),
+      checkoutPriceCents: Math.min(basePriceCents * desiredPackages, Math.round(perPackage * desiredPackages)),
       packagesReceived: desiredPackages,
     };
   }
@@ -158,6 +163,7 @@ export function priceForAtLeastPackages(
     const checkoutPriceCents =
       groups * bundle.checkoutPriceCents +
       remainder * basePriceCents;
+    if (!Number.isSafeInteger(checkoutPriceCents)) continue;
     const packagesReceived = promoPackages + remainder;
 
     if (

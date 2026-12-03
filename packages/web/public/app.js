@@ -32,6 +32,7 @@ bind("cart",async f=>{
  result.append(table(["Product","Store","Packages","Merchandise"],r.plan.lines.map(x=>[x.observation.productId,x.observation.storeId,x.packages,money(x.checkoutCents)])));
  if(r.budgetRemainingCents!==null)result.append(node("p","Budget remaining: "+money(r.budgetRemainingCents)));
  if(r.savingsVsSingleStoreCents!==null)result.append(node("p","Difference vs best single-store trip: "+money(r.savingsVsSingleStoreCents)));
+ result.append(node("h3","Item price comparisons"),table(["Product","Store","Quantity received","Checkout","Cost per canonical unit","Observed"],r.comparisons.flatMap(c=>c.options.map(o=>[c.productId,o.observation.storeId,o.canonicalAmount.toFixed(2)+" "+c.desired.unit,money(o.checkoutCents),(o.centsPerCanonicalUnit/100).toFixed(5)+" USD/"+c.desired.unit,o.observation.observedAt]))));
  }else for(const m of r.missing)result.append(node("p",m.productId+": "+m.reason));
  if(r.storesWithoutSuppliedVisitCost.length)result.append(node("p","Visit costs unknown (assumed zero): "+r.storesWithoutSuppliedVisitCost.join(", ")));
  for(const c of r.comparisons){for(const w of c.weightedEstimates)result.append(node("p",c.productId+" at "+w.observation.storeId+": weighted estimate "+money(w.estimatedCheckoutCents)+" (not included)"));if(c.excluded.length)result.append(node("p",c.productId+": "+c.excluded.length+" observations excluded; "+[...new Set(c.excluded.map(x=>x.reason))].join("; ")));}

@@ -62,3 +62,7 @@ Run `npm install` then `npm start` (Node 22+). Open http://127.0.0.1:8787. Add c
 ## Backup and promotion entry
 
 Enter unconditional BOGO, multi-buy, percentage or amount-off promotions with checked terms. Export the ledger from the browser; restore only into an empty ledger. For larger backups, stop Pinch, preserve the original file, and copy a trusted exported JSON ledger to a new path selected by PINCH_LEDGER; startup validates it on first access. Preserve original receipt files separately. Run `npx playwright install chromium` and `npm run test:browser` for browser validation.
+
+## Release checklist
+
+See [manual-data release gate](docs/RELEASE_GATE.md) for verification and limitations. The local Node application is the deployment target; no hosted service is activated.

@@ -16,3 +16,6 @@ Local-only browser UI and JSON API: manually entered fixed package prices, struc
 
 ## Round 5
 Promotion entry for unconditional fixed-package offers, optional expiry, explicit receipt-baseline comparison, observation and receipt IDs in history, JSON export and empty-ledger-only restore. Browser restore uses the same 1 MiB request limit; larger backups require offline recovery. Added Chromium user-flow test and Node 22/24 CI matrix. Local receipt source files are not bundled. Live collection and tax/inventory/route confirmation remain outside the release.
+
+## Round 6
+Pin CI to Ubuntu 24.04 to fix Playwright installation failure on Ubuntu 26.04; add safe integer and bounded promotion arithmetic, timezone/source validation and invalid-purchase isolation. Display underlying item comparisons and evidence timestamps. Final release gate requires a fresh browser pass.
