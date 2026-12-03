@@ -50,3 +50,7 @@ The product is not considered ready for broader productization until it is usefu
 ## Manual-data cart optimizer
 
 `@pinch/optimizer` combines eligible fixed-package observations into a complete cart, subject to a maximum number of stores and an optional budget. Store visit costs are supplied by the caller. Weighted estimates stay separate. Exactness is limited to one offer per distinct product and at most 12 stores; unsupported or missing items are reported rather than silently omitted.
+
+## Receipt and price ledger
+
+`@pinch/ledger` stores structured user-confirmed purchases separately from advertised price observations. Receipt totals reconcile with net item lines, tax and other charges. Compare confirmed merchandise spend against a named, eligible contemporaneous advertised baseline for exactly the same product quantity; the signed difference is counterfactual, not independent proof of savings. `@pinch/ledger/storage` provides local JSON persistence, exclusive writer locking and atomic file replacement.

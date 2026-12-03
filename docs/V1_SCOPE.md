@@ -7,3 +7,6 @@ Physical-quantity comparison over market observations, freshness and confidence 
 
 ## Round 2
 Exact bounded store-set enumeration for up to 12 stores and 100 distinct product lines. One satisfying fixed-package offer per line, explicit visit-cost estimates, single-store comparison, budget shortfall, and missing-item/constraint infeasibility states. No partial cart is presented as complete; no mixed-package combinations within one line, cross-product promotions, tax estimates or routing claims. Unspecified store costs default to zero and are disclosed. Six tests include 120 randomized cases against an exhaustive assignment oracle.
+
+## Round 3
+Structured receipt import with user confirmation, source reference, line/tax/fee reconciliation, duplicate-ID protection, distinct purchase and advertised histories, signed receipt-confirmed merchandise differences versus eligible contemporaneous alternative-store advertised baselines. No claim that the alternative transaction actually occurred. Local JSON ledger with exclusive write lock and atomic replacement. Original receipt is referenced, not automatically copied or OCR-verified; store evidence separately and avoid card/account data. A crash may leave a lock requiring operator review. No automated receipt extraction or multi-device synchronization.
