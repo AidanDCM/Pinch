@@ -2,6 +2,7 @@ import {toCanonical} from "@pinch/pricing-engine";
 import type {PackageMeasure} from "@pinch/pricing-engine";
 import {validateObservation,compareObservedItem,parseTimestamp} from "@pinch/market-data";
 import type {PriceObservation} from "@pinch/market-data";
+import {receiptUnitRate,baselineQuantityMatches} from "./receipt-quantity.ts";
 
 export interface ReceiptLine {
   id:string;
@@ -41,7 +42,7 @@ export function validateReceipt(r:Receipt) {
     if(ids.has(line.id))throw new TypeError('Duplicate receipt line');
     ids.add(line.id);
     const q=toCanonical(line.quantity);
-    if(!Number.isFinite(q.amount)||q.amount<=0)throw new RangeError('Invalid quantity');
+    receiptUnitRate(q,line.netPaidCents);
     sum=money(sum+money(line.netPaidCents));
   }
   if(money(sum+money(r.taxCents)+money(r.otherChargesCents))!==money(r.totalPaidCents))throw new RangeError('Receipt does not reconcile');
@@ -68,7 +69,7 @@ export function purchaseHistory(l:Ledger,productId:string,from:string,to:string)
   if(start>end)throw new RangeError('Invalid date range');
   return l.receipts.filter(r=>r.review==='USER_CONFIRMED'&&timestamp(r.purchasedAt)>=start&&timestamp(r.purchasedAt)<=end).flatMap(r=>r.lines.filter(x=>x.productId===productId).map(x=>{
     const q=toCanonical(x.quantity);
-    return {receiptId:r.id,receiptLineId:x.id,storeId:r.storeId,purchasedAt:r.purchasedAt,quantity:q,netPaidCents:x.netPaidCents,centsPerCanonicalUnit:x.netPaidCents/q.amount,evidenceRef:r.evidenceRef};
+    return {receiptId:r.id,receiptLineId:x.id,storeId:r.storeId,purchasedAt:r.purchasedAt,quantity:q,netPaidCents:x.netPaidCents,centsPerCanonicalUnit:receiptUnitRate(q,x.netPaidCents),evidenceRef:r.evidenceRef};
   })).sort((a,b)=>timestamp(a.purchasedAt)-timestamp(b.purchasedAt)||a.receiptLineId.localeCompare(b.receiptLineId));
 }
 export function advertisedHistory(l:Ledger,productId:string,from:string,to:string) {
@@ -88,7 +89,7 @@ export function receiptSavings(l:Ledger,receiptId:string,lineId:string,baselineO
   const comparison=compareObservedItem(l.observations,{productId:line.productId,desired:line.quantity,now:receipt.purchasedAt,maxAgeMs,storeIds:[baseline.storeId]});
   const option=comparison.options.find(x=>x.observation.id===baseline.id);
   if(!option)throw new TypeError('Baseline was not an eligible fixed-price offer at purchase time');
-  const needed=toCanonical(line.quantity).amount;
-  if(Math.abs(option.canonicalAmount-needed)>needed*1e-9)throw new TypeError('Baseline quantity must match actual receipt quantity');
+  const needed=toCanonical(line.quantity);
+  if(!baselineQuantityMatches(needed,option.canonicalAmount))throw new TypeError('Baseline quantity must match actual receipt quantity');
   return {classification:'RECEIPT_CONFIRMED_SPEND_VS_ADVERTISED_BASELINE' as const,receiptId,lineId,baselineObservationId,baselineSource:baseline.source,baselineObservedAt:baseline.observedAt,baselineCents:option.checkoutCents,actualCents:line.netPaidCents,differenceCents:option.checkoutCents-line.netPaidCents,scope:'Merchandise before separate tax and travel; counterfactual advertised price, not independently verified savings.'};
 }

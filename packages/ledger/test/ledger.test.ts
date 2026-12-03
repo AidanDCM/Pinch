@@ -51,3 +51,22 @@ test("invalid receipt and history timestamps are rejected",()=>{
   assert.throws(()=>addReceipt(emptyLedger(),{...receipt,purchasedAt:"2026-02-29T12:00:00Z"}),/timezone-aware/);
   assert.throws(()=>purchaseHistory(emptyLedger(),"rice","2026-11-31T00:00:00Z",to),/timezone-aware/);
 });
+
+test("receipt rejects fractional discrete counts and nonfinite unit prices",()=>{
+ const line=receipt.lines[0]!;
+ for(const quantity of [{kind:"count",amount:1.5,unit:"count"},{kind:"mass",amount:Number.MIN_VALUE,unit:"g"}] as const){
+  assert.throws(()=>addReceipt(emptyLedger(),{...receipt,lines:[{...line,quantity}]}),/safe integer count|not representable/);
+ }
+});
+test("half a dozen is a valid whole-item receipt quantity",()=>{
+ const l=addReceipt(emptyLedger(),{...receipt,lines:[{...receipt.lines[0]!,quantity:{kind:"count",amount:0.5,unit:"dozen"}}]});
+ const entry=purchaseHistory(l,"rice",from,to)[0]!;
+ assert.equal(entry.quantity.amount,6);
+ assert.equal(entry.centsPerCanonicalUnit,50);
+});
+test("large count savings cannot compare unequal quantities",()=>{
+ const r:Receipt={...receipt,lines:[{...receipt.lines[0]!,quantity:{kind:"count",amount:1e12+1,unit:"count"}}]};
+ const o:PriceObservation={...offer,price:{kind:"PACKAGE",packagePriceCents:400,package:{kind:"count",amount:1e12,unit:"count"}}};
+ const l=addObservation(addReceipt(emptyLedger(),r),o);
+ assert.throws(()=>receiptSavings(l,"r1","l1","o1",86400000),/Baseline quantity must match/);
+});
