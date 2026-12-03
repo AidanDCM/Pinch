@@ -13,10 +13,13 @@
     "test": "node --test --experimental-strip-types packages/*/test/*.test.ts",
     "test:pricing": "node --test --experimental-strip-types packages/pricing-engine/test/*.test.ts",
     "test:catalog": "node --test --experimental-strip-types packages/catalog/test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start": "node --experimental-strip-types packages/web/src/main.ts",
+    "test:browser": "playwright test --config=packages/web/playwright.config.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "@playwright/test": "1.58.2"
   }
 }

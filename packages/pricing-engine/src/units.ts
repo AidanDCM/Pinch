@@ -63,6 +63,7 @@ function factorFor(unit: MeasureUnit): number {
 }
 
 export function kindForUnit(unit: MeasureUnit): MeasureKind {
+  if (!Object.hasOwn(UNIT_KIND, unit)) throw new TypeError(`Unknown measurement unit: ${unit}`);
   return UNIT_KIND[unit];
 }
 
@@ -82,7 +83,9 @@ export function convertAmount(
     );
   }
 
-  return (amount * factorFor(fromUnit)) / factorFor(toUnit);
+  const converted=(amount * factorFor(fromUnit)) / factorFor(toUnit);
+  assertPositiveFinite(converted,'converted amount');
+  return converted;
 }
 
 export function toCanonical(measure: PackageMeasure): CanonicalMeasure {
@@ -122,7 +125,7 @@ export function pricePerRequestedUnitCents(
   measure: PackageMeasure,
   targetUnit: MeasureUnit,
 ): number {
-  assertPositiveFinite(priceCents, "priceCents");
+  if (!Number.isSafeInteger(priceCents) || priceCents < 0) throw new RangeError("priceCents must be non-negative safe integer cents");
 
   if (kindForUnit(targetUnit) !== measure.kind) {
     throw new TypeError(
