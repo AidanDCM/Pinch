@@ -58,3 +58,7 @@ The product is not considered ready for broader productization until it is usefu
 ## Local shopping interface
 
 Run `npm install` then `npm start` (Node 22+). Open http://127.0.0.1:8787. Add checked fixed-package prices or import structured observation JSON, build a shopping list, set budget/store limits and review the cart. Import structured receipts and review separate purchase and advertised histories. `PINCH_LEDGER` selects the local JSON file (default `data/pinch.json`); `PINCH_PORT` selects the port. Do not expose this local-only app on a network. Prices and visit costs are manually supplied.
+
+## Backup and promotion entry
+
+Enter unconditional BOGO, multi-buy, percentage or amount-off promotions with checked terms. Export the ledger from the browser; restore only into an empty ledger. For larger backups, stop Pinch, preserve the original file, and copy a trusted exported JSON ledger to a new path selected by PINCH_LEDGER; startup validates it on first access. Preserve original receipt files separately. Run `npx playwright install chromium` and `npm run test:browser` for browser validation.

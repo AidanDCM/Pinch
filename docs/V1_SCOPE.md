@@ -13,3 +13,6 @@ Structured receipt import with user confirmation, source reference, line/tax/fee
 
 ## Round 4
 Local-only browser UI and JSON API: manually entered fixed package prices, structured import, shopping list and cart results, receipt import and separate price histories. The server binds to loopback with host/origin and per-session token checks, bounded JSON bodies and restrictive content policy. No live prices or routes. Savings comparison API available; UI presentation of this endpoint and browser interaction testing remain follow-up work. Data file is local and not encrypted.
+
+## Round 5
+Promotion entry for unconditional fixed-package offers, optional expiry, explicit receipt-baseline comparison, observation and receipt IDs in history, JSON export and empty-ledger-only restore. Browser restore uses the same 1 MiB request limit; larger backups require offline recovery. Added Chromium user-flow test and Node 22/24 CI matrix. Local receipt source files are not bundled. Live collection and tax/inventory/route confirmation remain outside the release.

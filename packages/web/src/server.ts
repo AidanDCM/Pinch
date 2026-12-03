@@ -2,8 +2,8 @@ import {createServer} from "node:http";
 import type {IncomingMessage,ServerResponse} from "node:http";
 import {randomUUID} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {addObservation,addReceipt,advertisedHistory,purchaseHistory,receiptSavings} from "@pinch/ledger";
-import type {Receipt} from "@pinch/ledger";
+import {addObservation,addReceipt,advertisedHistory,purchaseHistory,receiptSavings,validateLedger} from "@pinch/ledger";
+import type {Receipt,Ledger} from "@pinch/ledger";
 import {loadLedger,updateLedger} from "@pinch/ledger/storage";
 import {optimizeCart} from "@pinch/optimizer";
 import type {CartRequest} from "@pinch/optimizer";
@@ -43,6 +43,12 @@ export function createPinchServer(ledgerPath:string){
       const payload=await body(req) as Record<string,unknown>;
       if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new TypeError("JSON object required");
       switch(path){
+        case "/api/export":json(res,200,loadLedger(ledgerPath));break;
+        case "/api/restore": {
+          const next=payload.ledger as Ledger;validateLedger(next);
+          const l=updateLedger(ledgerPath,old=>{if(old.observations.length||old.receipts.length)throw new TypeError("Restore requires an empty ledger");return next;});
+          json(res,200,{observations:l.observations.length,receipts:l.receipts.length});break;
+        }
         case "/api/state": {
           const l=loadLedger(ledgerPath);
           json(res,200,{observations:l.observations,receiptCount:l.receipts.length});break;

@@ -24,5 +24,7 @@ test("local UI and API import, optimize, persist, reject cross-origin and missin
   const r=await send("cart",{lines:[{productId:"rice",desired:pkg}],maxStores:1,maxAgeMs:86400000,budgetCents:300});assert.equal(r.status,200);
   assert.equal((await r.json()).plan.totalCents,200);
   assert.equal((await (await send("state",{})).json()).observations.length,1);
+  const backup=await (await send("export",{})).json();assert.equal(backup.observations.length,1);
+  assert.equal((await send("restore",{ledger:backup})).status,400);
  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));rmSync(dir,{recursive:true,force:true});}
 });
