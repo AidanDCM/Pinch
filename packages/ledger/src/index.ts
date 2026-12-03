@@ -1,6 +1,6 @@
 import {toCanonical} from "@pinch/pricing-engine";
 import type {PackageMeasure} from "@pinch/pricing-engine";
-import {validateObservation,compareObservedItem} from "@pinch/market-data";
+import {validateObservation,compareObservedItem,parseTimestamp} from "@pinch/market-data";
 import type {PriceObservation} from "@pinch/market-data";
 
 export interface ReceiptLine {
@@ -28,8 +28,7 @@ export interface Ledger {
 const money=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)throw new RangeError('Money must be nonnegative safe integer cents');return n;};
 const id=(s:string)=>{if(typeof s!=='string'||!s.trim()||s.length>200)throw new TypeError('Invalid identifier');return s;};
 export function timestamp(s:string) {
-  if(typeof s!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(s)||!Number.isFinite(Date.parse(s)))throw new TypeError('Timezone-aware timestamp required');
-  return Date.parse(s);
+  return parseTimestamp(s);
 }
 export function validateReceipt(r:Receipt) {
   id(r.id);id(r.storeId);timestamp(r.purchasedAt);

@@ -35,3 +35,9 @@ test('latest observation supersedes historical price and conflicting data fails 
  const c=offer('conflict',2,200,{storeId:'store'});
  assert.equal(compareObservedItem([b,c],request).lowestCashOutlay,null);
 });
+
+test('invalid comparison timestamp fails even with no observations',()=>{
+  for(const now of ['2026-02-29T12:00:00Z','2026-12-01T12:00:00']) {
+    assert.throws(()=>compareObservedItem([],{...request,now}),/timezone-aware/);
+  }
+});

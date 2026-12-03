@@ -2,6 +2,7 @@ import {toCanonical, priceForAtLeastPackages, promotionBundle} from "@pinch/pric
 import type {PackageMeasure} from "@pinch/pricing-engine";
 import type {PriceObservation} from "./types.ts";
 import {observationFreshness, weightedPriceCentsPerGram} from "./observations.ts";
+import {parseTimestamp} from "./timestamp.ts";
 
 export interface ComparisonRequest {
   productId: string;
@@ -30,7 +31,8 @@ export interface ExcludedObservation {
 }
 export function compareObservedItem(observations: readonly PriceObservation[], request: ComparisonRequest) {
   const need=toCanonical(request.desired);
-  if (!Number.isFinite(Date.parse(request.now)) || !Number.isFinite(request.maxAgeMs) || request.maxAgeMs<0) throw new RangeError('Invalid freshness policy');
+  parseTimestamp(request.now, 'now');
+  if (!Number.isFinite(request.maxAgeMs) || request.maxAgeMs<0) throw new RangeError('Invalid freshness policy');
   const minConfidence=request.minConfidence ?? 0.8;
   if (!Number.isFinite(minConfidence) || minConfidence<0 || minConfidence>1) throw new RangeError('Invalid minimum confidence');
   const options:PurchaseOption[]=[];

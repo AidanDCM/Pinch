@@ -46,3 +46,8 @@ test("atomic local persistence survives reopening and rejects duplicates",()=>{
   assert.throws(()=>updateLedger(path,l=>l));
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("invalid receipt and history timestamps are rejected",()=>{
+  assert.throws(()=>addReceipt(emptyLedger(),{...receipt,purchasedAt:"2026-02-29T12:00:00Z"}),/timezone-aware/);
+  assert.throws(()=>purchaseHistory(emptyLedger(),"rice","2026-11-31T00:00:00Z",to),/timezone-aware/);
+});

@@ -146,3 +146,9 @@ test("invalid confidence is rejected", () => {
     /confidence/,
   );
 });
+
+test('invalid calendar observations and explicitly empty validity fields are rejected', () => {
+  for (const override of [{observedAt:'2026-02-29T12:00:00Z'}, {validFrom:''}, {validUntil:'2026-04-31T12:00:00Z'}]) {
+    assert.throws(() => validateObservation(regularObservation(override)), /timezone-aware/);
+  }
+});

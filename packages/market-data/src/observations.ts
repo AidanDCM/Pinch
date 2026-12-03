@@ -4,14 +4,7 @@ import type {
   PriceObservation,
 } from "./types.ts";
 
-function parseTimestamp(value: string, label: string): number {
-  if(typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/i.test(value)) throw new TypeError(label+' requires timezone');
-  const parsed = Date.parse(value);
-  if (!Number.isFinite(parsed)) {
-    throw new TypeError(`${label} must be a valid ISO-compatible timestamp`);
-  }
-  return parsed;
-}
+import {parseTimestamp} from "./timestamp.ts";
 
 export function validateObservation(
   observation: PriceObservation,
@@ -73,7 +66,7 @@ export function validateObservation(
     convertAmount(1, observation.price.unit, 'g');
     if (observation.promotion && observation.promotion.type !== 'NONE') throw new TypeError('Weighted promotions require explicit pricing rules');
   } else throw new TypeError('Unknown price basis');
-  if (observation.validFrom) {
+  if (observation.validFrom !== undefined) {
     const validFrom = parseTimestamp(
       observation.validFrom,
       "validFrom",
@@ -85,13 +78,13 @@ export function validateObservation(
     }
   }
 
-  if (observation.validUntil) {
+  if (observation.validUntil !== undefined) {
     const validUntil = parseTimestamp(
       observation.validUntil,
       "validUntil",
     );
     if (
-      observation.validFrom &&
+      observation.validFrom !== undefined &&
       validUntil <
         parseTimestamp(observation.validFrom, "validFrom")
     ) {
@@ -122,14 +115,14 @@ export function observationFreshness(
   if (observedMs > nowMs) return 'NOT_YET_VALID';
 
   if (
-    observation.validFrom &&
+    observation.validFrom !== undefined &&
     nowMs < parseTimestamp(observation.validFrom, "validFrom")
   ) {
     return "NOT_YET_VALID";
   }
 
   if (
-    observation.validUntil &&
+    observation.validUntil !== undefined &&
     nowMs > parseTimestamp(observation.validUntil, "validUntil")
   ) {
     return "EXPIRED";
