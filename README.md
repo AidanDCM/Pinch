@@ -54,3 +54,7 @@ The product is not considered ready for broader productization until it is usefu
 ## Receipt and price ledger
 
 `@pinch/ledger` stores structured user-confirmed purchases separately from advertised price observations. Receipt totals reconcile with net item lines, tax and other charges. Compare confirmed merchandise spend against a named, eligible contemporaneous advertised baseline for exactly the same product quantity; the signed difference is counterfactual, not independent proof of savings. `@pinch/ledger/storage` provides local JSON persistence, exclusive writer locking and atomic file replacement.
+
+## Local shopping interface
+
+Run `npm install` then `npm start` (Node 22+). Open http://127.0.0.1:8787. Add checked fixed-package prices or import structured observation JSON, build a shopping list, set budget/store limits and review the cart. Import structured receipts and review separate purchase and advertised histories. `PINCH_LEDGER` selects the local JSON file (default `data/pinch.json`); `PINCH_PORT` selects the port. Do not expose this local-only app on a network. Prices and visit costs are manually supplied.

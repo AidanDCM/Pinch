@@ -10,3 +10,6 @@ Exact bounded store-set enumeration for up to 12 stores and 100 distinct product
 
 ## Round 3
 Structured receipt import with user confirmation, source reference, line/tax/fee reconciliation, duplicate-ID protection, distinct purchase and advertised histories, signed receipt-confirmed merchandise differences versus eligible contemporaneous alternative-store advertised baselines. No claim that the alternative transaction actually occurred. Local JSON ledger with exclusive write lock and atomic replacement. Original receipt is referenced, not automatically copied or OCR-verified; store evidence separately and avoid card/account data. A crash may leave a lock requiring operator review. No automated receipt extraction or multi-device synchronization.
+
+## Round 4
+Local-only browser UI and JSON API: manually entered fixed package prices, structured import, shopping list and cart results, receipt import and separate price histories. The server binds to loopback with host/origin and per-session token checks, bounded JSON bodies and restrictive content policy. No live prices or routes. Savings comparison API available; UI presentation of this endpoint and browser interaction testing remain follow-up work. Data file is local and not encrypted.

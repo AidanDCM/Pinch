@@ -13,7 +13,8 @@
     "test": "node --test --experimental-strip-types packages/*/test/*.test.ts",
     "test:pricing": "node --test --experimental-strip-types packages/pricing-engine/test/*.test.ts",
     "test:catalog": "node --test --experimental-strip-types packages/catalog/test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start": "node --experimental-strip-types packages/web/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
