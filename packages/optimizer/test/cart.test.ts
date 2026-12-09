@@ -64,3 +64,13 @@ test("overflowing store set does not hide a valid cheaper cart",()=>{
 test("all complete candidates overflowing is not store infeasibility",()=>{
  assert.throws(()=>optimizeCart(prices,{...req,maxStores:1,visitCostCents:{A:Number.MAX_SAFE_INTEGER,B:Number.MAX_SAFE_INTEGER}}),/All complete cart candidates exceed/);
 });
+
+test("rounded percentage price reaches the complete cart total",()=>{
+ const discounted={...obs("rice","A",5),promotion:{type:"PERCENT_OFF",percent:90} as const};
+ const r=optimizeCart([discounted,obs("beans","A",20)],{...req,budgetCents:20});
+ assert.equal(r.status,"OVER_BUDGET");
+ assert.equal(r.plan?.merchandiseCents,21);
+ assert.equal(r.plan?.totalCents,21);
+ assert.equal(r.budgetRemainingCents,-1);
+ assert.equal(r.plan?.lines[0]?.checkoutCents,1);
+});

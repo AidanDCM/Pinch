@@ -70,3 +70,13 @@ test("large count savings cannot compare unequal quantities",()=>{
  const l=addObservation(addReceipt(emptyLedger(),r),o);
  assert.throws(()=>receiptSavings(l,"r1","l1","o1",86400000),/Baseline quantity must match/);
 });
+
+test("rounded percentage baseline reaches confirmed receipt comparison",()=>{
+ const r:Receipt={...receipt,lines:[{...receipt.lines[0]!,netPaidCents:0}],taxCents:0,totalPaidCents:0};
+ const discounted:PriceObservation={...offer,price:{kind:"PACKAGE",packagePriceCents:5,package:quantity},promotion:{type:"PERCENT_OFF",percent:90}};
+ const l=addObservation(addReceipt(emptyLedger(),r),discounted);
+ const comparison=receiptSavings(l,"r1","l1","o1",86400000);
+ assert.equal(comparison.baselineCents,1);
+ assert.equal(comparison.actualCents,0);
+ assert.equal(comparison.differenceCents,1);
+});
