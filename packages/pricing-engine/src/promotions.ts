@@ -71,9 +71,16 @@ export function promotionBundle(
         throw new RangeError("percent must be between 0 and 100");
       }
 
-      const checkoutPriceCents = Math.round(
-        basePriceCents * (1 - promotion.percent / 100),
-      );
+      // Interpret the supplied Number's shortest decimal representation exactly.
+      // Round the remaining per-package price half up, without binary float ties.
+      const [mantissa, exponent = '0'] = promotion.percent.toString().split('e');
+      const [whole, fraction = ''] = mantissa!.split('.');
+      const places = fraction.length - Number(exponent);
+      const scale = 10n ** BigInt(Math.max(0, places));
+      const discount = BigInt(whole! + fraction) * 10n ** BigInt(Math.max(0, -places));
+      const denominator = 100n * scale;
+      const numerator = BigInt(basePriceCents) * (denominator - discount);
+      const checkoutPriceCents = Number((2n * numerator + denominator) / (2n * denominator));
 
       return {
         checkoutPriceCents,
