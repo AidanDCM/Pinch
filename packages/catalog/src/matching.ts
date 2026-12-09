@@ -1,4 +1,5 @@
 import { toCanonical } from "@pinch/pricing-engine";
+import type { CanonicalMeasure } from "@pinch/pricing-engine";
 import type {
   ComparableCatalogItem,
   ProductRelationship,
@@ -6,16 +7,14 @@ import type {
 } from "./types.ts";
 
 function samePackage(
-  left: ComparableCatalogItem,
-  right: ComparableCatalogItem,
+  a: CanonicalMeasure,
+  b: CanonicalMeasure,
 ): boolean {
-  const a = toCanonical(left.package);
-  const b = toCanonical(right.package);
-
   if (a.kind !== b.kind) return false;
+  if (a.kind === "count") return a.amount === b.amount;
 
-  const scale = Math.max(1, Math.abs(a.amount), Math.abs(b.amount));
-  return Math.abs(a.amount - b.amount) <= scale * 1e-9;
+  const scale = Math.max(a.amount, b.amount);
+  return Math.abs(a.amount - b.amount) / scale <= 1e-9;
 }
 
 function sameBrand(
@@ -30,11 +29,15 @@ export function classifyProductRelationship(
   right: ComparableCatalogItem,
   policy: SubstitutionPolicy = {},
 ): ProductRelationship {
-  if (toCanonical(left.package).kind !== toCanonical(right.package).kind) {
+  const a = toCanonical(left.package), b = toCanonical(right.package);
+  if ([a,b].some(q => q.kind === "count" && !Number.isSafeInteger(q.amount))) {
+    return { level: "NOT_COMPARABLE", reason: "Discrete package quantity must be a safe integer count." };
+  }
+  if (a.kind !== b.kind) {
     return { level: 'NOT_COMPARABLE', reason: 'Incompatible measurement dimensions.' };
   }
   if (left.gtin && right.gtin && left.gtin === right.gtin) {
-    if (!samePackage(left,right)) return { level:'NOT_COMPARABLE',reason:'Conflicting package sizes for matching GTIN.' };
+    if (!samePackage(a,b)) return { level:'NOT_COMPARABLE',reason:'Conflicting package sizes for matching GTIN.' };
     return {
       level: "EXACT",
       reason: "Matching GTIN identifies the same sellable product.",
@@ -45,7 +48,7 @@ export function classifyProductRelationship(
     left.productId === right.productId &&
     sameBrand(left, right) &&
     left.variantKey === right.variantKey &&
-    samePackage(left, right)
+    samePackage(a, b)
   ) {
     return {
       level: "EXACT",
