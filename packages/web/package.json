@@ -1,0 +1,11 @@
+{
+  "name": "@pinch/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pinch/ledger": "0.0.1",
+    "@pinch/optimizer": "0.0.1",
+    "@pinch/market-data": "0.0.1"
+  }
+}

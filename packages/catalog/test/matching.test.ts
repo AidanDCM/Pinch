@@ -129,3 +129,26 @@ test("explicit user policy can allow an otherwise non-comparable substitute", ()
     "USER_ACCEPTABLE_SUBSTITUTE",
   );
 });
+
+test('large whole-item counts differing by one are not exact', () => {
+  const left = item({package:{kind:'count',amount:1e12,unit:'count'}});
+  const right = item({package:{kind:'count',amount:1e12+1,unit:'count'}});
+  assert.equal(classifyProductRelationship(left,right).level,'SAME_PRODUCT_DIFFERENT_SIZE');
+  assert.equal(classifyProductRelationship({...left,gtin:'same'},{...right,gtin:'same'}).level,'NOT_COMPARABLE');
+});
+test('invalid discrete package amounts cannot be classified as comparable', () => {
+  for (const amount of [1.5, Number.MAX_SAFE_INTEGER+1]) {
+    const bad = item({package:{kind:'count',amount,unit:'count'}});
+    assert.equal(classifyProductRelationship(bad,bad).level,'NOT_COMPARABLE');
+  }
+});
+test('whole-item unit aliases remain exact', () => {
+  const left = item({package:{kind:'count',amount:0.5,unit:'dozen'}});
+  const right = item({package:{kind:'count',amount:6,unit:'count'}});
+  assert.equal(classifyProductRelationship(left,right).level,'EXACT');
+});
+test('small physical measures require relative rather than absolute equality', () => {
+  const left = item({package:{kind:'mass',amount:1e-12,unit:'g'}});
+  const right = item({package:{kind:'mass',amount:2e-12,unit:'g'}});
+  assert.equal(classifyProductRelationship(left,right).level,'SAME_PRODUCT_DIFFERENT_SIZE');
+});

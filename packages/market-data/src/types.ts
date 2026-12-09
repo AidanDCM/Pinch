@@ -61,6 +61,8 @@ export interface PriceObservation {
   source: ObservationSource;
   price: PriceBasis;
   promotion?: Promotion;
+  conditions?: { membership?: boolean; digitalCoupon?: boolean; minimumSpendCents?: MoneyCents; quantityLimit?: number; unknown?: boolean };
+  channel?: 'IN_STORE' | 'DELIVERY' | 'PICKUP' | 'UNKNOWN';
 }
 
 export type ObservationFreshness =
